@@ -19,7 +19,7 @@ app.listen(PORT, () => {
 // Configuration
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
-const TIMEFRAME = '15m';
+const TIMEFRAME = '5m';
 const SCAN_INTERVAL = 60 * 1000; // 1 Minute
 const PAIRS = [
     'B-BTC_USDT',
@@ -30,7 +30,7 @@ const PAIRS = [
     'B-BNB_USDT',
     'B-LTC_USDT',
     'B-TRX_USDT',
-    'B-MATIC_USDT',
+    'B-POL_USDT',
     'B-ADA_USDT'
 ];
 
@@ -133,11 +133,11 @@ async function processPair(pair) {
     let signalType = null;
 
     // BUY Signal: Price > EMA 200 AND RSI < 30
-    if (currentPrice > currentEMA && currentRSI < 30) {
+    if (currentPrice > currentEMA && currentRSI < 40) {
         signalType = 'LONG';
     }
     // SELL Signal: Price < EMA 200 AND RSI > 70
-    else if (currentPrice < currentEMA && currentRSI > 70) {
+    else if (currentPrice < currentEMA && currentRSI > 60) {
         signalType = 'SHORT';
     }
 
@@ -150,24 +150,24 @@ async function processPair(pair) {
 async function sendAlert(pair, type, price, rsi, ema, stopLoss, takeProfit) {
     const icon = type === 'LONG' ? '🟢' : '🔴';
     const message = `
-🚨 **CRYPTO ALERT** 🚨
+🚨 <b>CRYPTO ALERT</b> 🚨
 
-**Pair:** ${pair}
-**Signal:** ${type} ${icon}
+<b>Pair:</b> ${pair}
+<b>Signal:</b> ${type} ${icon}
 
-💰 **Entry Price:** ${price}
-🛑 **Stop Loss (1%):** ${stopLoss.toFixed(4)}
-🎯 **Take Profit (2%):** ${takeProfit.toFixed(4)}
+💰 <b>Entry Price:</b> ${price}
+🛑 <b>Stop Loss (1%):</b> ${stopLoss.toFixed(4)}
+🎯 <b>Take Profit (2%):</b> ${takeProfit.toFixed(4)}
 
-📊 **Indicators:**
-• **EMA (200):** ${ema.toFixed(2)}
-• **RSI (14):** ${rsi.toFixed(2)}
+📊 <b>Indicators:</b>
+• <b>EMA (200):</b> ${ema.toFixed(2)}
+• <b>RSI (14):</b> ${rsi.toFixed(2)}
 
 -------------------------
 `;
     try {
         if (CHAT_ID) {
-            await bot.sendMessage(CHAT_ID, message, { parse_mode: 'Markdown' });
+            await bot.sendMessage(CHAT_ID, message, { parse_mode: 'HTML' });
             log(`✅ Sent alert for ${pair}`);
         } else {
             log('⚠️ TELEGRAM_CHAT_ID not set, skipping alert.');
@@ -194,4 +194,12 @@ runScreener();
 // Schedule every 1 minute
 setInterval(runScreener, SCAN_INTERVAL);
 
+
+if (CHAT_ID) {
+    bot.sendMessage(CHAT_ID, "🚀 Bot started! Scanning market every 1 minute...")
+        .then(() => log('Sent startup message to Telegram'))
+        .catch(err => log(`Failed to send startup message: ${err.message}`));
+}
+
 log(`Bot started. Scanning every 1 minute (Timeframe: ${TIMEFRAME})...`);
+
